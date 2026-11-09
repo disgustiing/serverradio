@@ -1,0 +1,11 @@
+[
+  {
+    "modid": "serverradio",
+    "name": "Putin Radio",
+    "description": "Радио с окном управления: трек с YouTube слышит весь сервер. Очередь, пауза, паханы.",
+    "version": "1.0.0",
+    "mcversion": "1.7.10",
+    "authorList": ["You"],
+    "useDependencyInformation": false
+  }
+]

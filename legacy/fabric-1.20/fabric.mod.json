@@ -1,0 +1,20 @@
+{
+  "schemaVersion": 1,
+  "id": "serverradio",
+  "version": "${version}",
+  "name": "Putin Radio",
+  "description": "Радио с GUI: трек с YouTube слышит весь сервер.",
+  "authors": ["You"],
+  "license": "MIT",
+  "environment": "*",
+  "entrypoints": {
+    "main": ["com.example.serverradio.ServerRadio"],
+    "client": ["com.example.serverradio.client.ServerRadioClient"]
+  },
+  "depends": {
+    "fabricloader": ">=0.15.0",
+    "minecraft": "~1.20.1",
+    "java": ">=17",
+    "fabric-api": "*"
+  }
+}
