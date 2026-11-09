@@ -16,8 +16,17 @@ The project uses the GTNewHorizons convention build and targets Minecraft 1.7.10
 From the project directory, run:
 
 ```powershell
-.\gradlew.bat build
+.\gradlew.bat build serverJar clientJar
 ```
+
+This produces two ready-to-use jars in `build\libs\`:
+
+| File | Where to put it |
+|---|---|
+| `serverradio-<версия>-client.jar` | В папку `mods` игры **каждому игроку** (клиент качает и играет треки своим yt-dlp) |
+| `serverradio-<версия>-server.jar` | В папку `mods` **сервера** (сервер — только координатор очереди) |
+
+ Остальные jar'ы в `build\libs\` (`-dev`, `-dev-preshadow`, `-sources`, базовый без суффикса) — служебные, игрокам и на сервер их не класть.
 
 To start the development client:
 
@@ -29,4 +38,4 @@ The repository currently specifies Java 25 for the Gradle daemon (`gradle/gradle
 
 ## Validation status
 
-The Fabric-only classes and metadata have been moved out of active source/resource roots, and the unused template mod entry point has been archived. A full Gradle compile has **not yet been verified** in the current environment because the Gradle distribution and Minecraft/Forge dependencies are not available here. Run the build on the development PC and share the first compiler error block if one remains.
+Latest verified state (Windows, dev environment): `build serverJar clientJar` — BUILD SUCCESSFUL, and `runServer` reaches `Done`. First launch in a fresh checkout may require accepting the EULA: set `eula=true` in `run\server\eula.txt`.
