@@ -1,41 +1,68 @@
 # Putin Radio — Forge 1.7.10
 
-Minecraft Forge mod for 1.7.10. The active mod entry point is `com.example.serverradio.PutinRadio` (mod id `serverradio`).
+Русское радио для сервера 1.7.10: треки с YouTube слышит весь сервер, а не только ты. Точка входа мода — `com.example.serverradio.PutinRadio` (mod id `serverradio`).
 
-## Current project layout
+## Как это работает
 
-- `src/main/java/com/example/serverradio/` — active Forge 1.7.10 implementation.
-- `src/main/resources/mcmod.info` — Forge mod metadata.
-- `legacy/fabric-1.20/` — archived Fabric implementation; intentionally excluded from Gradle source roots.
-- `legacy/template/` — unused GTNH example-mod classes; intentionally excluded from Gradle source roots.
+- **Сервер только координирует**: держит очередь, раздаёт права и рассылает «что играет и с какой секунды». Никаких yt-dlp, HTTP и портов.
+- **Каждый клиент качает трек сам** своим локальным yt-dlp + ffmpeg в кэш `.minecraft\serverradio-cache` и играет его через JLayer (зашейдён в клиентский jar).
+- Синхронизация по серверному времени (`YtStart.zeroWallMs`), дрейф часов корректируется каждые ~10 с, рассинхрон больше 3 с — перескок на авторитетную позицию.
+- Разные jar'ы для клиента и сервера: см. таблицу ниже.
 
-The project uses the GTNewHorizons convention build and targets Minecraft 1.7.10 / Forge 10.13.4.1614. The MP3 decoder dependency (JLayer) is shaded into the mod jar via `dependencies.gradle`.
+## Сборка
 
-## Build on Windows
-
-From the project directory, run:
+В папке проекта (Windows):
 
 ```powershell
 .\gradlew.bat build serverJar clientJar
 ```
 
-This produces two ready-to-use jars in `build\libs\`:
+После сборки в `build\libs\` лежат два готовых jar:
 
-| File | Where to put it |
+| Файл | Куда класть |
 |---|---|
-| `serverradio-<версия>-client.jar` | В папку `mods` игры **каждому игроку** (клиент качает и играет треки своим yt-dlp) |
-| `serverradio-<версия>-server.jar` | В папку `mods` **сервера** (сервер — только координатор очереди) |
+| `serverradio-<версия>-client.jar` | В папку `mods` игры **каждому игроку** |
+| `serverradio-<версия>-server.jar` | В папку `mods` **сервера** |
 
- Остальные jar'ы в `build\libs\` (`-dev`, `-dev-preshadow`, `-sources`, базовый без суффикса) — служебные, игрокам и на сервер их не класть.
+Остальные jar'ы (`-dev`, `-dev-preshadow`, `-sources` и базовый без суффикса) — служебные, в `mods` их не класть.
 
-To start the development client:
+Первый запуск без раздачи jar'ов — просто посмотреть, как всё живёт в dev-режиме:
 
 ```powershell
-.\gradlew.bat runClient
+.\gradlew.bat runServer   # сервер
+.\gradlew.bat runClient   # клиент
 ```
 
-The repository currently specifies Java 25 for the Gradle daemon (`gradle/gradle-daemon-jvm.properties`). Gradle may download the configured toolchain if it is not installed locally.
+В свежей копии сервер попросит принять EULA: впиши `eula=true` в `run\server\eula.txt`.
 
-## Validation status
+Сборка использует Java 25 для Gradle-демона (прописана в `gradle/gradle-daemon-jvm.properties`); если тулчейна нет локально, Gradle сам его скачает.
 
-Latest verified state (Windows, dev environment): `build serverJar clientJar` — BUILD SUCCESSFUL, and `runServer` reaches `Done`. First launch in a fresh checkout may require accepting the EULA: set `eula=true` in `run\server\eula.txt`.
+## Инструменты на клиенте (yt-dlp / ffmpeg)
+
+Скачивание и воспроизведение треков делают ЛИЧНО у себя игроки, поэтому каждому нужны yt-dlp и ffmpeg.
+
+- Мод сам их проверяет и умеет ставить: клик по строке инструментов в окошке радио → кнопка **Install** (около 200 МБ).
+- Если у тебя yt-dlp/ffmpeg уже есть (например, в PATH) — мод их найдёт: строка внизу окна покажет «Инструменты на месте — нажми, чтобы проверить», а кнопка Install просто перепроверит, ничего не перекачивая.
+- Пути можно задать руками: `config/serverradio.properties` (параметры `ytdlp` и `ffmpeg`).
+
+## Игровой опыт
+
+- **INSERT** — открыть окошко радио, **HOME** — спрятать/показать HUD.
+- Ссылку с YouTube вставляешь в поле окна → трек в очереди; метаданные (название/исполнитель/длина) игрок добирает своим yt-dlp и отдаёт серверу.
+- Кэш чистится раз в час (файлы младше часа не трогаются; играющий или скачиваемый файл защищён от чистки).
+- Права на управление радио:
+  - `/paxan [игрок]` — сделать паханом (или показать список);
+  - `/lox <игрок>` — забрать права пахана.
+
+## Структура репозитория
+
+- `src/main/java/com/example/serverradio/` — актуальная Forge-реализация 1.7.10.
+- `src/main/resources/mcmod.info` — метаданные мода.
+- `legacy/fabric-1.20/` — архивная Fabric-версия; из сборки исключена.
+- `legacy/template/` — неиспользуемые классы GTNH-шаблона; из сборки исключены.
+
+Проект собирается по конвенции GTNewHorizons, цель — Minecraft 1.7.10 / Forge 10.13.4.1614.
+
+## Состояние проверки
+
+Последнее проверенное состояние (Windows, dev-окружение): `build serverJar clientJar` — BUILD SUCCESSFUL, `runServer` доходит до «Done».
