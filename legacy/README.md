@@ -1,8 +1,8 @@
-# Archived source from earlier project versions
+# Архивные исходники из ранних версий проекта
 
-This directory is intentionally outside Gradle's active `src/main` source root.
+Эта папка намеренно находится вне активного корня исходников `src/main` в Gradle.
 
-- `fabric-1.20/` contains the previous Fabric implementation and its metadata. It is retained for reference, but it is not part of the Forge 1.7.10 build.
-- `template/` contains unused example-mod classes from the GTNH template. They are retained for reference, but are not part of the Forge mod.
+- `fabric-1.20/` содержит предыдущую Fabric-реализацию и её метаданные. Оставлено для справки, но в сборку Forge 1.7.10 не входит.
+- `template/` содержит неиспользуемые классы мода-примера из GTNH-шаблона. Оставлено для справки, но частью Forge-мода не является.
 
-The active mod entrypoint is `com.example.serverradio.PutinRadio` (mod id `serverradio`).
+Активная точка входа мода — `com.example.serverradio.PutinRadio` (mod id `serverradio`).
