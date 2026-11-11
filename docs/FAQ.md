@@ -1,9 +1,9 @@
-# Things we cannot protect you from (yet)
+# Чего мы пока не можем тебя защитить
 
-### Select an mcp conf dir for the deobfuscator
+### Выбери папку conf mcp для деобфускатора
 
-You may or may not run into this popup. For now, the only solution is to point the deopfuscator into the right direction.
+Ты можешь, а можешь и не столкнуться с этим окном. Пока единственное решение — указать деобфускатору правильное направление.
 
 ![](http://i.imgur.com/gzBMLrr.png)
 
-Solution: Point it to `~/.gradle/caches/minecraft/net/minecraftforge/forge/1.7.10-10.13.4.1614-1.7.10/unpacked/conf`. On Windows, please use `%USERPROFILE%/.gradle/caches/minecraft/net/minecraftforge/forge/1.7.10-10.13.4.1614-1.7.10/unpacked/conf`.
+Решение: укажи на `~/.gradle/caches/minecraft/net/minecraftforge/forge/1.7.10-10.13.4.1614-1.7.10/unpacked/conf`. На Windows используй `%USERPROFILE%/.gradle/caches/minecraft/net/minecraftforge/forge/1.7.10-10.13.4.1614-1.7.10/unpacked/conf`.

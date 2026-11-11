@@ -1,22 +1,22 @@
-# Migration guides
+# Руководства по миграции
 
-## Generic migration
-Migration for the typical mod which doesn't use anything special but Minecraft forge and some library dependencies.
-For core plugin, Mixins, shadowing, access transformers, ASM or etc. you'll need to do some extra steps.
-If they are missing in this document - we will gladly receive your suggestions/contribution.
+## Обычная миграция
+Миграция типичного мода, который не использует ничего особенного, кроме Minecraft Forge и нескольких библиотечных зависимостей.
+Для core-плагина, Mixins, шейдинга, access transformers, ASM и т.п. понадобятся дополнительные шаги.
+Если чего-то не хватает в этом документе — будем рады вашим предложениям/вкладу.
 
-1. Copy and replace all files from [template](https://github.com/GTNewHorizons/ExampleMod1.7.10/releases/download/master-packages/migration.zip) to your repository, but `build.gradle`
-2. Copy all repositories from your `build.gradle(.kts)` to `repositories.gradle`
-3. Copy all dependencies from your `build.gradle(.kts)` to `dependecies.gradle`
-4. replace your `build.gradle(.kts)` with `build.gradle` from template. In case you have written some custom tasks/configurations not present in the template - move them into `addon.gradle`. It will automatically be integrated if present.
-5. Adapt `gradle.properties` to your mod
-6. Ensure `src/main/resources/mcmod.info` contains `${modId}`, `${modName}`. `${modVersion}` and `${minecraftVersion}`
-7. Re-import the project to your IDE (e.g. restart with clean caches in IntelliJ IDEA)
-8. Run `./gradlew clean setupDecompWorkspace`
+1. Скопируй и замени все файлы из [шаблона](https://github.com/GTNewHorizons/ExampleMod1.7.10/releases/download/master-packages/migration.zip) в своём репозитории, кроме `build.gradle`
+2. Скопируй все репозитории из своего `build.gradle(.kts)` в `repositories.gradle`
+3. Скопируй все зависимости из своего `build.gradle(.kts)` в `dependencies.gradle`
+4. Замени свой `build.gradle(.kts)` на `build.gradle` из шаблона. Если у тебя есть свои таски/конфигурации, которых нет в шаблоне — перенеси их в `addon.gradle`. Он подключится автоматически, если присутствует.
+5. Адаптируй `gradle.properties` под свой мод
+6. Убедись, что `src/main/resources/mcmod.info` содержит `${modId}`, `${modName}`, `${modVersion}` и `${minecraftVersion}`
+7. Реимпортируй проект в IDE (например, перезапусти с чисткой кэшей в IntelliJ IDEA)
+8. Запусти `./gradlew clean setupDecompWorkspace`
 
-## Mixin configuration
-For the reference checkout the [example mixin configuration branch](https://github.com/GTNewHorizons/ExampleMod1.7.10/tree/example-mixins) of the template.
+## Конфигурация Mixin
+Для справки посмотри [ветку с примером конфигурации mixin](https://github.com/GTNewHorizons/ExampleMod1.7.10/tree/example-mixins) шаблона.
 
-1. Extract mixins package and plugin configuration from `mixins.yourModId.json` to `gradle.properties`
-2. Implement MixinPlugin according to example from the reference
-3. Remove mixins.mymodid.json
+1. Вынеси настройки пакета mixin и плагина из `mixins.yourModId.json` в `gradle.properties`
+2. Реализуй MixinPlugin по образцу из справочной ветки
+3. Удали mixins.mymodid.json

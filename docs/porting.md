@@ -1,56 +1,56 @@
-# Porting guidelines
+# Руководство по портированию
 
-This is a list of steps which should help you on your probably not so easy journey of porting some mod:
+Это список шагов, которые помогут тебе в, вероятно, непростом путешествии по портированию какого-нибудь мода:
 
-### 1. Setting up repository and build system
-1. Checkout any information in mod REAMDE/Wiki/Docs to find out if there are any special tasks/configs that need to be applied to the build
-2. Fork original repository to preserve commit history
-3. Apply build migration as explained in [migration guidelines](migration.md) on your fork
+### 1. Настройка репозитория и системы сборки
+1. Проверь всю информацию в README/Wiki/Доках мода, чтобы выяснить, есть ли особые таски/конфиги, которые нужно применить к сборке
+2. Сделай форк оригинального репозитория, чтобы сохранить историю коммитов
+3. Примени миграцию сборки, как описано в [руководстве по миграции](migration.md), на своём форке
 
-### 2. Refining the fork
-Try to get rid of dependencies on concrete jars (usually in the `lib` folder) if any present. This way it will be much easier to change (upgrade/downgrade) your project dependencies, when needed.
+### 2. Приведение форка в порядок
+Постарайся избавиться от зависимостей на конкретные jar-файлы (обычно в папке `lib`), если они есть. Так будет гораздо проще менять (обновлять/откатывать) зависимости проекта, когда понадобится.
 
-Check if they are in maven repository (usually authors put such information in the project readme), if it isn't accessible but project is open source with permissive enough license (e.g., MIT) - you still can publish them yourselves:
-   1. Fork the repository
-   2. Drop `jitpack.yml` and `.github/workflows/gradle.yml` in project root. You can find this file in this repository root.
-   3. Make sure everything builds from console by running `./gradlew clean setupCIWorkspace`
-   4. If all is fine/after fixing the errors - make a tag on Github or using console, this should trigger Github build hook and generate a release
-   4. Lookup forked repository on `https://jitpack.io/`
-   5. Find your release and click "Get it", which should scroll you down to the example of how to add the dependency (make sure you have jitpack repository in mod you are porting)
-   6. Checkout build log beside button you clicked to make sure it succeeds
+Проверь, есть ли они в maven-репозитории (обычно авторы пишут такую информацию в readme проекта); если он недоступен, но проект open source с достаточно свободной лицензией (например, MIT) — ты всё равно можешь опубликовать их сам:
+   1. Сделай форк репозитория
+   2. Добавь `jitpack.yml` и `.github/workflows/gradle.yml` в корень проекта. Этот файл можно найти в корне данного репозитория.
+   3. Убедись, что всё собирается из консоли, запустив `./gradlew clean setupCIWorkspace`
+   4. Если всё хорошо/после исправления ошибок — поставь тег на Github или из консоли; это должно запустить Github build hook и сгенерировать релиз
+   5. Найди свой форкнутый репозиторий на `https://jitpack.io/`
+   6. Найди свой релиз и нажми «Get it» — тебя прокрутит вниз к примеру, как добавить зависимость (убедись, что у мода, который ты портируешь, есть jitpack-репозиторий)
+   7. Проверь лог сборки рядом с кнопкой, на которую нажал, чтобы убедиться, что она прошла успешно
 
-Now when you are sure dependency is available in maven repository - just add it as a normal gradle dependency in `dependencies.gradle`.
+Теперь, когда ты уверен, что зависимость доступна в maven-репозитории — просто добавь её как обычную gradle-зависимость в `dependencies.gradle`.
 
-If there is not online dependency available, you may upload it as a jar to jitpack, see [jitpack single file publishing thread](https://gist.github.com/jitpack-io/f928a858aa5da08ad9d9662f982da983). Please ensure, that you have the rights to do so!
+Если онлайн-зависимости нет, ты можешь загрузить её как jar на jitpack, см. [тред про публикацию одного файла на jitpack](https://gist.github.com/jitpack-io/f928a858aa5da08ad9d9662f982da983). Убедись, что у тебя есть на это права!
 
-There may also be a case where mods depend on another mods - then you'll need to port any dependencies first. (Yay, dependency hell! :D)
+Бывает и случай, когда моды зависят от других модов — тогда сначала придётся портировать зависимости. (Ура, dependency hell! :D)
 
-### 3. Preparing for porting
-Try to build the project and see check what types of errors are you getting. Generally, there should be 2 types of errors you encounter:
-   - Missing references to packages/classes/methods/fields/parameters. Things get renamed, moved, restructured, removed or even not yet exist. That's the straightforward part - you'll need to adjust references and way things are invoked.
-    In case of missing things, you'll either need to implement something that's imitates missing parts or resign from some functionality
-   - Build related errors (e.g., something that is a part of the mod in never versions previously was an external library - you'll need to add it as a dependencies)
+### 3. Подготовка к портированию
+Попробуй собрать проект и посмотри, какие типы ошибок ты получаешь. В целом ты должен столкнуться с 2 типами ошибок:
+   - Отсутствующие ссылки на пакеты/классы/методы/поля/параметры. Что-то переименовано, перенесено, реструктурировано, удалено или даже ещё не существует. Это простая часть — нужно поправить ссылки и способы вызова.
+     В случае отсутствующих вещей тебе либо придётся реализовать что-то, имитирующее недостающие части, либо отказаться от какой-то функциональности
+   - Ошибки сборки (например, то, что раньше в новых версиях было частью мода, раньше было внешней библиотекой — придётся добавить её как зависимость)
 
-Fix all build related errors (so build system won't get in your way)
+Исправь все ошибки, связанные со сборкой (чтобы система сборки не мешала)
 
-### 4. Porting the mod
-After all these preparations nothing should be in the way of porting the mod, the only thing left is the actual code to change, which probably is a most tedious part of this process.
+### 4. Портирование мода
+После всей этой подготовки ничто не должно мешать портированию мода, осталось только менять сам код, что, вероятно, самая утомительная часть этого процесса.
 
-Good approach is to start working with smaller things first, building up your confidence in how the mod works and gradually approaching more complex stuff, here is a general algorithm:
-   1. Begin with fixing moved/renamed things by deleting all bad imports and with help of the IDE re-import equivalents if present.
-      IntelliJ IDEA has settings for unambiguous auto-import and import optimization on the fly, which can greatly speedup the process. Just pay attention to what is actually imported.
-   2. Remove all nonworking code which is not easily fixable (e.g., class only introduced in newer forge) and provide stubs in its place.
-       For example, replace reference to method of non existing class with your method in your class, it can have an empty body and mocked return so the code can compile and run without issues.
-       Do not forget to track all things you've stubbed, if you are working on port alone - TODOs should be sufficient (most IDEs have a built in TODO browser).
-   3. Build the project and attempt to run it
-   4. If there were any critical errors which cause Minecraft to crash or mod to not work - try fixing them first, so you can test your changes
-   5. Start fixing small things, ones that you think you have most chances to fix and work your way up
-   6. If any there is any feature that is not worth it's time or you simply don't know how to do it - consider dropping it entirely and open an issue in your repository where you'll explain your findings and blockers.
-       Maybe somebody with greater knowledge/more time/motivation will try to take bite at it.
-9. Fix bugs you've introduced when porting.
-    It is uncommon for mods to have lots of workarounds and hidden connections.
-    You'll need to test things and check if they work as intended (gl;hf ;p)
+Хороший подход — начать с мелочей, набирая уверенность в том, как работает мод, и постепенно двигаться к более сложным вещам, вот общий алгоритм:
+   1. Начни с исправления перенесённого/переименованного: удали все битые импорты и с помощью IDE реимпортируй эквиваленты, если они есть.
+      В IntelliJ IDEA есть настройки однозначного автоимпорта и оптимизации импорта на лету, что может сильно ускорить процесс. Просто следи за тем, что реально импортируется.
+   2. Удали весь неработающий код, который нелегко исправить (например, класс, появившийся только в новых версиях forge), и поставь на его место заглушки.
+        Например, замени ссылку на метод несуществующего класса своим методом в своём классе; у него может быть пустое тело и мок-возврат, чтобы код компилировался и запускался без проблем.
+        Не забудь отслеживать всё, что ты застабил; если портируешь в одиночку — TODO должно быть достаточно (в большинстве IDE есть встроенный браузер TODO).
+   3. Собери проект и попробуй его запустить
+   4. Если были критические ошибки, из-за которых Minecraft крашится или мод не работает — сначала попробуй исправить их, чтобы можно было тестировать свои изменения
+   5. Начни исправлять мелочи — те, которые, как ты думаешь, у тебя больше всего шансов исправить, и двигайся вверх
+   6. Если есть какая-то фича, которая не стоит потраченного времени, или ты просто не знаешь, как её сделать — рассмотри вариант вообще отказаться от неё и завести issue в своём репозитории, где объяснишь свои находки и блокеры.
+        Может, кто-то с большими знаниями/больше времени/мотивации попробует за неё взяться.
+9. Исправь баги, которые ты внёс при портировании.
+    Нечасто, но у модов бывает много обходных путей и скрытых связей.
+    Нужно тестировать и проверять, что всё работает как задумано (gl;hf ;p)
 
-### 5. Final words
+### 5. Напутствие
 
-If after reading this, you are not discouraged and still want to port it - good luck porting it! You'll definitively need it.
+Если после прочтения этого ты не пал духом и всё ещё хочешь портировать мод — удачи в портировании! Она тебе точно понадобится.
