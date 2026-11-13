@@ -18,6 +18,8 @@ public final class RadioConfig {
     public static int maxMinutes = 0; // 0 = без ограничения
     public static int maxMb = 0; // 0 = без ограничения
     public static int downloadTimeoutMinutes = 30;
+    /** Качество mp3 при конвертации: VBR-шкала yt-dlp, 0 ≈ 245 kbps ... 7 ≈ 100 kbps ... 9 ≈ 65 kbps. */
+    public static int audioQuality = 7;
 
     private RadioConfig() {}
 
@@ -45,6 +47,7 @@ public final class RadioConfig {
             maxMb = Math.max(0, intOr(p.getProperty("maxMb"), maxMb));
             downloadTimeoutMinutes = Math
                 .max(1, intOr(p.getProperty("downloadTimeoutMinutes"), downloadTimeoutMinutes));
+            audioQuality = Math.min(9, Math.max(0, intOr(p.getProperty("audioQuality"), audioQuality)));
             save();
         } catch (Exception e) {
             PutinRadio.LOGGER.warn("Не удалось прочитать конфиг, используются значения по умолчанию", e);
@@ -68,6 +71,7 @@ public final class RadioConfig {
         p.setProperty("maxMinutes", String.valueOf(maxMinutes));
         p.setProperty("maxMb", String.valueOf(maxMb));
         p.setProperty("downloadTimeoutMinutes", String.valueOf(downloadTimeoutMinutes));
+        p.setProperty("audioQuality", String.valueOf(audioQuality));
         try (Writer w = Files.newBufferedWriter(file())) {
             p.store(w, "Putin Radio config (0 = без ограничения)");
         } catch (Exception e) {
