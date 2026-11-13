@@ -54,8 +54,8 @@ public final class YoutubePlayer {
         volume = Math.max(0f, Math.min(1f, v));
     }
 
-    /** Сервер сказал: трек id должен играть позицию 0 в течение zeroWallMs (серверное время). */
-    public static void onStart(final String id, final long zeroWallMs) {
+    /** Сервер сказал: трек id (ссылка url) должен играть позицию 0 в течение zeroWallMs (серверное время). */
+    public static void onStart(final String id, final String url, final long zeroWallMs) {
         stop();
         final Object myToken = new Object();
         token = myToken;
@@ -65,7 +65,7 @@ public final class YoutubePlayer {
             @Override
             public void run() {
                 try {
-                    File f = ClientDownloader.ensure(id);
+                    File f = ClientDownloader.ensure(id, url);
                     if (token != myToken) return; // пока качали, трек сменили
                     playAt(f, zeroWallMs, myToken);
                 } catch (Exception e) {

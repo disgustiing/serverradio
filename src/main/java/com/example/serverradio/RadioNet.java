@@ -41,7 +41,7 @@ public final class RadioNet {
 
     // ---------------- C2S ----------------
 
-    /** Ссылка на YouTube (добавить в очередь). Метаданные прилетят позже пакетом YtMeta. */
+    /** Ссылка на YouTube или SoundCloud (добавить в очередь). Метаданные прилетят позже пакетом YtMeta. */
     public static class YtRequest implements IMessage {
 
         public String url = "";
@@ -80,20 +80,22 @@ public final class RadioNet {
         }
     }
 
-    /** Метаданные трека, добытые клиентом своим yt-dlp (название, исполнитель, длина). */
+    /** Метаданные трека, добытые клиентом своим yt-dlp (название, исполнитель, длина, обложка). */
     public static class YtMeta implements IMessage {
 
         public String id = "";
         public String title = "";
         public String artist = "";
+        public String cover = "";
         public long durationMs;
 
         public YtMeta() {}
 
-        public YtMeta(String id, String title, String artist, long durationMs) {
+        public YtMeta(String id, String title, String artist, String cover, long durationMs) {
             this.id = id;
             this.title = title;
             this.artist = artist;
+            this.cover = cover == null ? "" : cover;
             this.durationMs = durationMs;
         }
 
@@ -102,6 +104,7 @@ public final class RadioNet {
             id = ByteBufUtils.readUTF8String(buf);
             title = ByteBufUtils.readUTF8String(buf);
             artist = ByteBufUtils.readUTF8String(buf);
+            cover = ByteBufUtils.readUTF8String(buf);
             durationMs = buf.readLong();
         }
 
@@ -110,6 +113,7 @@ public final class RadioNet {
             ByteBufUtils.writeUTF8String(buf, id);
             ByteBufUtils.writeUTF8String(buf, title);
             ByteBufUtils.writeUTF8String(buf, artist);
+            ByteBufUtils.writeUTF8String(buf, cover);
             buf.writeLong(durationMs);
         }
     }
@@ -189,14 +193,17 @@ public final class RadioNet {
     public static class YtStart implements IMessage {
 
         public String id = "";
+        /** Ссылка на источник (YouTube или SoundCloud) — клиент качает именно её. */
+        public String url = "";
         public long durationMs;
         /** Серверное System.currentTimeMillis, в которое позиция трека равна 0. */
         public long zeroWallMs;
 
         public YtStart() {}
 
-        public YtStart(String id, long durationMs, long zeroWallMs) {
+        public YtStart(String id, String url, long durationMs, long zeroWallMs) {
             this.id = id;
+            this.url = url == null ? "" : url;
             this.durationMs = durationMs;
             this.zeroWallMs = zeroWallMs;
         }
@@ -204,6 +211,7 @@ public final class RadioNet {
         @Override
         public void fromBytes(ByteBuf buf) {
             id = ByteBufUtils.readUTF8String(buf);
+            url = ByteBufUtils.readUTF8String(buf);
             durationMs = buf.readLong();
             zeroWallMs = buf.readLong();
         }
@@ -211,6 +219,7 @@ public final class RadioNet {
         @Override
         public void toBytes(ByteBuf buf) {
             ByteBufUtils.writeUTF8String(buf, id);
+            ByteBufUtils.writeUTF8String(buf, url);
             buf.writeLong(durationMs);
             buf.writeLong(zeroWallMs);
         }
@@ -258,7 +267,7 @@ public final class RadioNet {
         public long elapsed;
         public long duration;
         public int total;
-        /** Элементы очереди: {id, название, кто добавил, исполнитель, обложка}. */
+        /** Элементы очереди: {id, название, кто добавил, исполнитель, обложка, ссылка}. */
         public List<String[]> items = new ArrayList<String[]>();
 
         public YtState() {}
@@ -280,7 +289,7 @@ public final class RadioNet {
                 items.add(
                     new String[] { ByteBufUtils.readUTF8String(buf), ByteBufUtils.readUTF8String(buf),
                         ByteBufUtils.readUTF8String(buf), ByteBufUtils.readUTF8String(buf),
-                        ByteBufUtils.readUTF8String(buf) });
+                        ByteBufUtils.readUTF8String(buf), ByteBufUtils.readUTF8String(buf) });
             }
         }
 
@@ -302,6 +311,7 @@ public final class RadioNet {
                 ByteBufUtils.writeUTF8String(buf, it[2]);
                 ByteBufUtils.writeUTF8String(buf, it[3]);
                 ByteBufUtils.writeUTF8String(buf, it[4]);
+                ByteBufUtils.writeUTF8String(buf, it[5]);
             }
         }
     }

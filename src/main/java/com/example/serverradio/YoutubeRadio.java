@@ -6,6 +6,7 @@ import java.nio.charset.CharacterCodingException;
 import java.nio.charset.Charset;
 import java.nio.charset.CodingErrorAction;
 import java.nio.charset.StandardCharsets;
+import java.security.MessageDigest;
 import java.util.ArrayDeque;
 import java.util.List;
 import java.util.UUID;
@@ -29,6 +30,9 @@ public final class YoutubeRadio {
     // Берём только ID видео и сами строим ссылку: произвольные URL до yt-dlp не доходят
     private static final Pattern VIDEO_ID = Pattern
         .compile("(?:youtu\\.be/|youtube\\.com/(?:watch\\?(?:[^\\s]*&)?v=|shorts/|embed/|live/))([A-Za-z0-9_-]{11})");
+    /** SoundCloud: обычные страницы треков и короткие ссылки on.soundcloud.com. */
+    private static final Pattern SOUNDCLOUD_URL = Pattern
+        .compile("(?:https?://)?(?:www\\.|m\\.)?(?:on\\.)?soundcloud\\.com/\\S+");
 
     /** Пауза между треками, чтобы клиенты успели доиграть хвост предыдущего. */
     private static final long GAP_MS = 2000;
@@ -49,21 +53,28 @@ public final class YoutubeRadio {
     private static final class Track {
 
         final String id;
+        /** Исходная ссылка (YouTube или SoundCloud) — клиенты качают именно её. */
+        final String url;
         String title;
         String artist;
         long durationMs;
         final String by;
+        /** URL обложки (для SoundCloud приходит метаданными; для YouTube строим по id). */
+        volatile String cover = "";
 
-        Track(String id, String title, String artist, long durationMs, String by) {
+        Track(String id, String url, String title, String artist, long durationMs, String by) {
             this.id = id;
+            this.url = url;
             this.title = title;
             this.artist = artist;
             this.durationMs = durationMs;
             this.by = by;
         }
 
-        /** Прямая ссылка на превью видео (клиент скачает сам), 16:9, всегда существует. */
+        /** Превью: у SoundCloud — из метаданных, у YouTube — прямая ссылка, 16:9, всегда существует. */
         String coverUrl() {
+            if (!cover.isEmpty()) return cover;
+            if (url.contains("soundcloud.")) return "";
             return "https://i.ytimg.com/vi/" + id + "/mqdefault.jpg";
         }
 
@@ -102,11 +113,28 @@ public final class YoutubeRadio {
 
     private YoutubeRadio() {}
 
-    /** Вырезает ID видео из ссылки YouTube; null, если это не ссылка. */
+    /**
+     * ID трека: у YouTube — 11-символьный код видео, у SoundCloud — sc- + md5 от ссылки.
+     * null, если это не ссылка на поддерживаемый сервис.
+     */
     public static String extractId(String url) {
         if (url == null) return null;
-        Matcher m = VIDEO_ID.matcher(url.trim());
-        return m.find() ? m.group(1) : null;
+        String trimmed = url.trim();
+        Matcher m = VIDEO_ID.matcher(trimmed);
+        if (m.find()) return m.group(1);
+        if (SOUNDCLOUD_URL.matcher(trimmed)
+            .matches()) {
+            try {
+                MessageDigest md = MessageDigest.getInstance("MD5");
+                byte[] d = md.digest(trimmed.getBytes(StandardCharsets.UTF_8));
+                StringBuilder sb = new StringBuilder("sc-");
+                for (byte b : d) sb.append(String.format("%02x", b));
+                return sb.toString();
+            } catch (Exception e) {
+                return null;
+            }
+        }
+        return null;
     }
 
     @SuppressWarnings("unchecked")
@@ -156,7 +184,7 @@ public final class YoutubeRadio {
         }
         String id = extractId(url);
         if (id == null) {
-            say(player, "Это не похоже на ссылку YouTube.");
+            say(player, "Это не похоже на ссылку YouTube или SoundCloud.");
             return;
         }
         // Один и тот же трек можно ставить сколько угодно — ограничение на повторы убрано
@@ -165,7 +193,7 @@ public final class YoutubeRadio {
             say(player, "Очередь заполнена (максимум " + RadioConfig.maxQueue + ").");
             return;
         }
-        Track t = new Track(id, "", "", 0, player.getCommandSenderName());
+        Track t = new Track(id, url.trim(), "", "", 0, player.getCommandSenderName());
         if (n == null) {
             play(t);
         } else {
@@ -190,6 +218,7 @@ public final class YoutubeRadio {
         if (!isBlank(m.title)) t.title = m.title.length() > 100 ? m.title.substring(0, 100) : m.title;
         if (!isBlank(m.artist)) t.artist = m.artist.length() > 80 ? m.artist.substring(0, 80) : m.artist;
         if (m.durationMs > 0) t.durationMs = m.durationMs;
+        if (!isBlank(m.cover)) t.cover = m.cover;
         if (firstTitle && !t.title.isEmpty()) { // второй раз не спамим: название только что узнали
             if (n != null && n.track == t) {
                 announce("♪ Прокладываем имя: " + t.display());
@@ -220,7 +249,7 @@ public final class YoutubeRadio {
         // Даём всем запас на скачивание: позиция 0 настанет через LEAD_MS
         Now n = new Now(t, System.currentTimeMillis() + LEAD_MS);
         now = n;
-        String shown = t.title.isEmpty() ? "youtu.be/" + t.id : t.display();
+        String shown = t.title.isEmpty() ? t.url : t.display();
         announce("♪ Сейчас играет: " + shown + " (включил " + t.by + ")");
         sendStartAll(n);
         broadcastState();
@@ -332,7 +361,7 @@ public final class YoutubeRadio {
     // ---------------- пакеты ----------------
 
     private static void sendStart(EntityPlayerMP p, Now n) {
-        RadioNet.CHANNEL.sendTo(new RadioNet.YtStart(n.track.id, n.track.durationMs, n.startMs), p);
+        RadioNet.CHANNEL.sendTo(new RadioNet.YtStart(n.track.id, n.track.url, n.track.durationMs, n.startMs), p);
     }
 
     private static void sendStartAll(Now n) {
@@ -364,7 +393,7 @@ public final class YoutubeRadio {
         int i = 0;
         for (Track t : queue) {
             if (i++ >= STATE_ITEMS) break;
-            m.items.add(new String[] { t.id, t.title, t.by, t.artist, t.coverUrl() });
+            m.items.add(new String[] { t.id, t.title, t.by, t.artist, t.coverUrl(), t.url });
         }
         RadioNet.CHANNEL.sendTo(m, p);
     }

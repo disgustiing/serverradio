@@ -91,4 +91,20 @@ public final class MediaCache {
             if (file.lastModified() > 0 && file.lastModified() < cutoff) file.delete();
         }
     }
+
+    /**
+     * Полная чистка кэша при закрытии игры: удаляет всё содержимое root без исключений
+     * (в этот момент ничего не играет, защиты не нужны). Вызывается из shutdown-хука.
+     */
+    public static void wipeAll(File root) {
+        if (root == null) return;
+        File[] files = root.listFiles();
+        if (files == null) return;
+        for (File file : files) {
+            if (file.isDirectory()) {
+                wipeAll(file);
+            }
+            file.delete();
+        }
+    }
 }

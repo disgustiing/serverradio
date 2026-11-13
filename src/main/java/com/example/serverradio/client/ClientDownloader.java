@@ -45,11 +45,13 @@ final class ClientDownloader {
     private static final class Download {
 
         final String id;
+        final String url;
         final CountDownLatch latch = new CountDownLatch(1);
         volatile Exception error;
 
-        Download(String id) {
+        Download(String id, String url) {
             this.id = id;
+            this.url = url;
         }
     }
 
@@ -72,19 +74,20 @@ final class ClientDownloader {
         if (id == null) {
             if (Minecraft.getMinecraft().thePlayer != null) {
                 Minecraft.getMinecraft().thePlayer
-                    .addChatMessage(new ChatComponentText("Это не похоже на ссылку YouTube."));
+                    .addChatMessage(new ChatComponentText("Это не похоже на ссылку YouTube или SoundCloud."));
             }
             return;
         }
-        RadioNet.CHANNEL.sendToServer(new RadioNet.YtRequest(url));
+        final String source = url.trim();
+        RadioNet.CHANNEL.sendToServer(new RadioNet.YtRequest(source));
         EXEC.submit(new Runnable() {
 
             @Override
             public void run() {
                 try {
-                    fetchMeta(id);
+                    fetchMeta(id, source);
                     // Скачиваем заранее, чтобы к моменту YtStart файл был готов
-                    ensure(id, false);
+                    ensure(id, source, false);
                 } catch (Exception e) {
                     PutinRadio.LOGGER.warn("Не удалось подготовить трек " + id, e);
                     chat("Не удалось скачать трек (yt-dlp установлен?)");
@@ -95,8 +98,8 @@ final class ClientDownloader {
         });
     }
 
-    /** Быстро узнаёт название, исполнителя и длину, не скачивая видео. */
-    private static void fetchMeta(String id) {
+    /** Быстро узнаёт название, исполнителя, длину и обложку, не скачивая трек. */
+    private static void fetchMeta(String id, String url) {
         Path tmp = null;
         try {
             tmp = Files.createTempFile("serverradio-meta", ".txt");
@@ -112,8 +115,10 @@ final class ClientDownloader {
                     "DURATION=%(duration)s",
                     "--print",
                     "ARTIST=%(artist,uploader,channel|)s",
+                    "--print",
+                    "COVER=%(thumbnail,thumbnails.0.url|)s",
                     "--",
-                    "https://www.youtube.com/watch?v=" + id));
+                    url));
             ProcessBuilder pb = new ProcessBuilder(cmd).redirectOutput(tmp.toFile())
                 .redirectError(YoutubeRadio.devNull());
             pb.environment()
@@ -134,7 +139,7 @@ final class ClientDownloader {
             }
             String[] lines = YoutubeRadio.decodeText(Files.readAllBytes(tmp))
                 .split("\\r?\\n");
-            String title = "", artist = "";
+            String title = "", artist = "", cover = "";
             long duration = 0;
             for (String l : lines) {
                 if (l.startsWith("TITLE=")) title = l.substring(6)
@@ -148,8 +153,10 @@ final class ClientDownloader {
                     } catch (NumberFormatException ignored) {}
                 } else if (l.startsWith("ARTIST=")) artist = l.substring(7)
                     .trim();
+                else if (l.startsWith("COVER=")) cover = l.substring(6)
+                    .trim();
             }
-            RadioNet.CHANNEL.sendToServer(new RadioNet.YtMeta(id, title, artist, duration));
+            RadioNet.CHANNEL.sendToServer(new RadioNet.YtMeta(id, title, artist, cover, duration));
         } catch (Exception e) {
             PutinRadio.LOGGER.warn("Не удалось узнать метаданные для " + id, e);
         } finally {
@@ -165,18 +172,18 @@ final class ClientDownloader {
      * Блокирует поток, пока файл трека не окажется в кэше (уже был / качается / стартует качаться).
      * Верни готовый файл или бросит ошибку.
      */
-    static File ensure(String id) throws Exception {
-        return ensure(id, true);
+    static File ensure(String id, String url) throws Exception {
+        return ensure(id, url, true);
     }
 
-    private static File ensure(String id, boolean sync) throws Exception {
+    private static File ensure(String id, String url, boolean sync) throws Exception {
         File f = fileFor(id);
         if (f.exists()) return f; // защита от чистки ставится в YoutubePlayer перед игрой
         Download job;
         synchronized (ACTIVE) {
             job = ACTIVE.get(id);
             if (job == null) {
-                job = new Download(id);
+                job = new Download(id, url);
                 ACTIVE.put(id, job);
                 EXEC.submit(new DownloadRun(job));
             }
@@ -200,7 +207,7 @@ final class ClientDownloader {
         public void run() {
             Exception err = null;
             try {
-                download(job.id);
+                download(job.id, job.url);
             } catch (Exception e) {
                 err = e;
                 PutinRadio.LOGGER.warn("Загрузка трека не удалась: " + job.id, e);
@@ -216,13 +223,13 @@ final class ClientDownloader {
     }
 
     /** Тихий предзагрев: трек из очереди качается заранее, чтобы к старту уже был готов. */
-    static void preheat(final String id) {
+    static void preheat(final String id, final String url) {
         EXEC.submit(new Runnable() {
 
             @Override
             public void run() {
                 try {
-                    ensure(id, false);
+                    ensure(id, url, false);
                 } catch (Exception e) {
                     PutinRadio.LOGGER.warn("Предзагрузка трека не удалась: " + id, e);
                 }
@@ -231,7 +238,7 @@ final class ClientDownloader {
     }
 
     /** Работает в потоке загрузок: качает трек своим yt-dlp (или берёт из кэша). */
-    private static void download(String id) throws Exception {
+    private static void download(String id, String url) throws Exception {
         Path dir = cacheDir();
         Files.createDirectories(dir);
         Path mp3 = dir.resolve(id + ".mp3");
@@ -247,7 +254,14 @@ final class ClientDownloader {
                     cmd.add("--ffmpeg-location");
                     cmd.add(RadioConfig.ffmpeg);
                 }
-                cmd.addAll(Arrays.asList("-x", "--audio-format", "mp3", "--audio-quality", "5", "--no-playlist"));
+                cmd.addAll(
+                    Arrays.asList(
+                        "-x",
+                        "--audio-format",
+                        "mp3",
+                        "--audio-quality",
+                        String.valueOf(RadioConfig.audioQuality),
+                        "--no-playlist"));
                 if (RadioConfig.maxMb > 0) {
                     cmd.add("--max-filesize");
                     cmd.add(RadioConfig.maxMb + "M");
@@ -264,12 +278,14 @@ final class ClientDownloader {
                         "%(duration)s",
                         "--print",
                         "ARTIST=%(artist,uploader,channel|)s",
+                        "--print",
+                        "COVER=%(thumbnail,thumbnails.0.url|)s",
                         "--no-simulate",
                         "-o",
                         dir.resolve(id + ".%(ext)s")
                             .toString(),
                         "--",
-                        "https://www.youtube.com/watch?v=" + id));
+                        url));
 
                 ProcessBuilder pb = new ProcessBuilder(cmd).redirectOutput(out.toFile())
                     .redirectError(YoutubeRadio.devNull());
@@ -289,7 +305,7 @@ final class ClientDownloader {
                     throw new IOException("таймаут загрузки (" + RadioConfig.downloadTimeoutMinutes + " мин)");
                 }
                 if (!Files.exists(mp3)) {
-                    throw new IOException("видео недоступно, это прямой эфир, слишком длинное или не найден ffmpeg");
+                    throw new IOException("трек недоступен, это прямой эфир, слишком длинный или не найден ffmpeg");
                 }
                 if (RadioConfig.maxMb > 0 && Files.size(mp3) > RadioConfig.maxMb * 1024L * 1024L) {
                     Files.delete(mp3);
@@ -307,9 +323,12 @@ final class ClientDownloader {
     private static void sendMetaIfKnown(String id, String[] lines) {
         String title = lines.length > 0 ? lines[0].trim() : "";
         String artist = "";
+        String cover = "";
         long duration = 0;
         for (int i = 1; i < lines.length; i++) {
             if (lines[i].startsWith("ARTIST=")) artist = lines[i].substring(7)
+                .trim();
+            else if (lines[i].startsWith("COVER=")) cover = lines[i].substring(6)
                 .trim();
             else if (i == 1) {
                 try {
@@ -318,7 +337,7 @@ final class ClientDownloader {
             }
         }
         if (YoutubeRadio.isBlank(title) && YoutubeRadio.isBlank(artist) && duration <= 0) return;
-        RadioNet.CHANNEL.sendToServer(new RadioNet.YtMeta(id, title, artist, duration));
+        RadioNet.CHANNEL.sendToServer(new RadioNet.YtMeta(id, title, artist, cover, duration));
     }
 
     private static String[] decodeLines(byte[] bytes) {

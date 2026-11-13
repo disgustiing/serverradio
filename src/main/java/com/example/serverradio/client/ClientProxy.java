@@ -1,5 +1,6 @@
 package com.example.serverradio.client;
 
+import java.io.File;
 import java.util.ArrayList;
 import java.util.List;
 
@@ -27,6 +28,22 @@ public class ClientProxy extends CommonProxy {
 
         YoutubePlayer.setVolume(ClientPrefs.volume()); // громкость, сохранённая в прошлый раз
         ToolInstaller.checkAsync(); // в фоне проверяем свои yt-dlp/ffmpeg
+
+        // Полная чистка кэша при закрытии игры (не при выходе в меню и не при дисконнекте):
+        // сработает только когда процесс Minecraft завершается сам (кнопка «Выйти», краш).
+        Runtime.getRuntime()
+            .addShutdownHook(new Thread(new Runnable() {
+
+                @Override
+                public void run() {
+                    try {
+                        File cache = new File(Minecraft.getMinecraft().mcDataDir, "serverradio/cache");
+                        MediaCache.wipeAll(cache);
+                    } catch (Exception ignored) {
+                        // игра закрывается — что не удалилось, подберёт часовая чистка
+                    }
+                }
+            }, "serverradio-cache-wipe"));
     }
 
     @Override
@@ -41,7 +58,7 @@ public class ClientProxy extends CommonProxy {
 
             @Override
             public void run() {
-                YoutubePlayer.onStart(m.id, m.zeroWallMs);
+                YoutubePlayer.onStart(m.id, m.url, m.zeroWallMs);
             }
         });
     }
@@ -65,7 +82,7 @@ public class ClientProxy extends CommonProxy {
             public void run() {
                 List<RadioState.Item> items = new ArrayList<RadioState.Item>();
                 for (String[] r : m.items) {
-                    items.add(new RadioState.Item(r[0], r[1], r[2], r[3], r[4]));
+                    items.add(new RadioState.Item(r[0], r[1], r[2], r[3], r[4], r[5]));
                 }
                 RadioState.canControl = m.canControl;
                 RadioState.paused = m.paused;
@@ -85,7 +102,8 @@ public class ClientProxy extends CommonProxy {
                 }
                 // Следующий трек качаем заранее, чтобы успеть к его старту
                 if (!m.paused && !items.isEmpty()) {
-                    ClientDownloader.preheat(items.get(0).id);
+                    RadioState.Item next = items.get(0);
+                    ClientDownloader.preheat(next.id, next.url);
                 }
             }
         });

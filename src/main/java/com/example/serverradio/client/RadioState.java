@@ -13,13 +13,15 @@ public final class RadioState {
         public final String by;
         public final String artist;
         public final String coverUrl;
+        public final String url;
 
-        public Item(String id, String title, String by, String artist, String coverUrl) {
+        public Item(String id, String title, String by, String artist, String coverUrl, String url) {
             this.id = id;
             this.title = title;
             this.by = by;
             this.artist = artist;
             this.coverUrl = coverUrl;
+            this.url = url;
         }
     }
 
