@@ -1,5 +1,7 @@
 # Putin Radio (Forge 1.7.10)
 
+[English version](README.en.md)
+
 Русское радио для сервера 1.7.10: треки с YouTube слышит весь сервер, а не только ты. Точка входа мода в `com.example.serverradio.PutinRadio` (mod id `serverradio`).
 
 ## Как это работает
